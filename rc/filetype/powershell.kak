@@ -38,22 +38,31 @@ add-highlighter shared/powershell/code default-region group
 # a quote is also escaped by doubling it.
 add-highlighter shared/powershell/block_comment region '<#'     '#>'             fill comment
 add-highlighter shared/powershell/comment       region '#'      '$'              fill comment
-add-highlighter shared/powershell/here_double   region '@"\h*$' '^"@'            group
+add-highlighter shared/powershell/here_double   region '@"\h*$' '^"@'            regions
 add-highlighter shared/powershell/here_single   region "@'\h*$" "^'@"            fill string
-add-highlighter shared/powershell/double_string region '"'      '(?<!`)(?:``)*"' group
+add-highlighter shared/powershell/double_string region '"'      '(?<!`)(?:``)*"' regions
 add-highlighter shared/powershell/single_string region "'"      "'"              fill string
-                                                                                                                      
-add-highlighter shared/powershell/here_double/fill fill string
-add-highlighter shared/powershell/here_double/escape regex '`.' 0:meta
-add-highlighter shared/powershell/here_double/expansion regex '(?<!`)(?:``)*\K\$(?:(?:\w+:)?\w+|\{[^}\n]+\}|[?^$])' 0:value
 
-add-highlighter shared/powershell/double_string/fill fill string
-add-highlighter shared/powershell/double_string/escape regex '`.' 0:meta
-add-highlighter shared/powershell/double_string/expansion regex '(?<!`)(?:``)*\K\$(?:(?:\w+:)?\w+|\{[^}\n]+\}|[?^$])' 0:value
+# Expandable strings: text with escapes and variables, plus nested $( ) subexpressions
+
+add-highlighter shared/powershell/here_double/text default-region group
+add-highlighter shared/powershell/here_double/text/fill fill string
+add-highlighter shared/powershell/here_double/text/escape regex '`.' 0:meta
+add-highlighter shared/powershell/here_double/text/expansion regex '(?<!`)(?:``)*\K\$(?:(?:\w+:)?\w+|\{[^}\n]+\}|[?^$])' 0:value
+add-highlighter shared/powershell/here_double/subexpression region -recurse '\(' '(?<!`)(?:``)*\K\$\(' '\)' group
+add-highlighter shared/powershell/here_double/subexpression/code ref powershell/code
+add-highlighter shared/powershell/here_double/subexpression/delimiter regex '\$\(' 0:value
+
+add-highlighter shared/powershell/double_string/text default-region group
+add-highlighter shared/powershell/double_string/text/fill fill string
+add-highlighter shared/powershell/double_string/text/escape regex '`.' 0:meta
+add-highlighter shared/powershell/double_string/text/expansion regex '(?<!`)(?:``)*\K\$(?:(?:\w+:)?\w+|\{[^}\n]+\}|[?^$])' 0:value
+add-highlighter shared/powershell/double_string/subexpression region -recurse '\(' '(?<!`)(?:``)*\K\$\(' '\)' group
+add-highlighter shared/powershell/double_string/subexpression/code ref powershell/code
+add-highlighter shared/powershell/double_string/subexpression/delimiter regex '\$\(' 0:value
 
 # Code
 add-highlighter shared/powershell/code/number              regex (?i)\b(?:0x[0-9a-f]+|\d+(?:\.\d+)?(?:e[-+]?\d+)?)(?:[kmgtp]b|[lud])?\b 0:value
-add-highlighter shared/powershell/code/type                regex \[[A-Za-z_][\w.]*(?:`\d+)?(?:\[\h*,*\h*\])?\] 0:type
 add-highlighter shared/powershell/code/variable            regex \$(?:(?:\w+:)?\w+|\{[^}\n]+\}|[?^$]) 0:variable
 add-highlighter shared/powershell/code/splat               regex @\w+ 0:variable
 add-highlighter shared/powershell/code/constant            regex (?i)\$(?:true|false|null)\b 0:value
@@ -63,6 +72,7 @@ add-highlighter shared/powershell/code/keyword             regex (?i)(?<![-$\w.:
 add-highlighter shared/powershell/code/comparison_operator regex (?i)(?<=\s)-(?:[ci]?(?:eq|ne|gt|ge|lt|le|like|notlike|match|notmatch|contains|notcontains|in|notin|replace|split)|is|isnot|as|and|or|xor|not|band|bor|bxor|bnot|shl|shr|join|f)\b 0:operator
 add-highlighter shared/powershell/code/symbolic_operator   regex [-+*/%=!<>|&]+|\.\.|::|\? 0:operator
 add-highlighter shared/powershell/code/cmdlet              regex (?i)\b(?:Add|Approve|Assert|Backup|Block|Build|Checkpoint|Clear|Close|Compare|Complete|Compress|Confirm|Connect|Convert|ConvertFrom|ConvertTo|Copy|Debug|Deny|Disable|Disconnect|Dismount|Edit|Enable|Enter|Exit|Expand|Export|Find|Format|Get|Grant|Group|Hide|Import|Initialize|Install|Invoke|Join|Limit|Lock|Measure|Merge|Mount|Move|New|Open|Optimize|Out|Ping|Pop|Protect|Publish|Push|Read|Receive|Redo|Register|Remove|Rename|Repair|Request|Reset|Resolve|Restart|Restore|Resume|Revoke|Save|Search|Select|Send|Set|Show|Skip|Sort|Split|Start|Step|Stop|Submit|Suspend|Switch|Sync|Tee|Test|Trace|Unblock|Undo|Uninstall|Unlock|Unprotect|Unpublish|Unregister|Update|Use|Wait|Watch|Where|Write)-[A-Za-z]\w*\b 0:builtin
+add-highlighter shared/powershell/code/type                regex \[[A-Za-z_][\w.]*(?:`\d+)?(?:\[\h*,*\h*\])?\] 0:type
                                                            
 # Commands
 # ‾‾‾‾‾‾‾‾
