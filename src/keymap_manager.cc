@@ -35,6 +35,14 @@ void KeymapManager::unmap_keys(KeymapMode mode)
 const KeymapManager::KeymapInfo*
 KeymapManager::get_mapping(Key key, KeymapMode mode) const
 {
+    if (key.modifiers & Key::Modifiers::Scroll)
+    {
+        const int amount = key.scroll_amount();
+        if (amount == 0)
+            return nullptr;
+        constexpr auto mods = Key::Modifiers::Control | Key::Modifiers::Alt | Key::Modifiers::Shift;
+        key = {(key.modifiers & mods).value, amount < 0 ? Key::ScrollUp : Key::ScrollDown};
+    }
     auto it = m_mapping.find(KeyAndMode{key, mode});
     if (it != m_mapping.end())
         return &it->value;

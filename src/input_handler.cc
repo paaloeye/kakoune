@@ -198,6 +198,15 @@ struct MouseHandler
             scroll_window(context, key.scroll_amount(), m_dragging ? OnHiddenCursor::MoveCursor : OnHiddenCursor::PreserveSelections);
             return true;
 
+        case Key::Modifiers::None:
+            if (key.key == Key::ScrollUp or key.key == Key::ScrollDown)
+            {
+                scroll_window(context, key.key == Key::ScrollDown ? 3_line : -3_line,
+                              m_dragging ? OnHiddenCursor::MoveCursor : OnHiddenCursor::PreserveSelections);
+                return true;
+            }
+            return false;
+
         default: return false;
         }
     }
@@ -1772,8 +1781,18 @@ void InputHandler::stop_recording()
             m_recorded_keys.pop_back();
 
         String keys;
-        for (auto& key : m_recorded_keys)
+        for (auto key : m_recorded_keys)
+        {
+            if (key.modifiers & Key::Modifiers::Scroll)
+            {
+                const int amount = key.scroll_amount();
+                if (amount == 0)
+                    continue;
+                constexpr auto mods = Key::Modifiers::Control | Key::Modifiers::Alt | Key::Modifiers::Shift;
+                key = {(key.modifiers & mods).value, amount < 0 ? Key::ScrollUp : Key::ScrollDown};
+            }
             keys += to_string(key);
+        }
         RegisterManager::instance()[m_recording_reg].set(context(), {keys});
     }
 

@@ -86,6 +86,8 @@ static constexpr KeyAndName keynamemap[] = {
     { "dquote", '"' },
     { "focus_in", Key::FocusIn },
     { "focus_out", Key::FocusOut },
+    { "scroll_up", Key::ScrollUp },
+    { "scroll_down", Key::ScrollDown },
 };
 
 KeyList parse_keys(StringView str)
@@ -236,6 +238,10 @@ UnitTest test_keys{[]()
          ctrl('\\'),
          ctrl(']'),
          ctrl('_'),
+         {Key::ScrollUp},
+         {Key::ScrollDown},
+         ctrl(Key::ScrollUp),
+         shift(Key::ScrollDown),
     };
     String keys_as_str;
     for (auto& key : keys)
@@ -253,9 +259,15 @@ UnitTest test_keys{[]()
     kak_assert(parse_keys("X") == KeyList{ {'X'} });
     kak_assert(parse_keys("<s-up>") == KeyList{ shift({Key::Up}) });
     kak_assert(parse_keys("<s-tab>") == KeyList{ shift({Key::Tab}) });
+    kak_assert(parse_keys("<scroll_up>") == KeyList{ {Key::ScrollUp} });
+    kak_assert(parse_keys("<scroll_down>") == KeyList{ {Key::ScrollDown} });
+    kak_assert(parse_keys("<c-scroll_up>") == KeyList{ ctrl({Key::ScrollUp}) });
+    kak_assert(parse_keys("<s-scroll_down>") == KeyList{ shift({Key::ScrollDown}) });
     kak_assert(parse_keys("\n") == KeyList{ Key::Return });
 
     kak_assert(to_string(shift({Key::Tab})) == "<s-tab>");
+    kak_assert(to_string({Key::ScrollUp}) == "<scroll_up>");
+    kak_assert(to_string({Key::ScrollDown}) == "<scroll_down>");
 
     kak_expect_throw(key_parse_error, parse_keys("<-x>"));
     kak_expect_throw(key_parse_error, parse_keys("<xy-z>"));
