@@ -34,9 +34,10 @@ struct Key
         MousePos       = 1 << 5,
         MouseButtonMask= 0b11 << 6,
 
-        Scroll     = 1 << 8,
-        Resize     = 1 << 9,
-        MenuSelect = 1 << 10,
+        Scroll           = 1 << 8,
+        Resize           = 1 << 9,
+        MenuSelect       = 1 << 10,
+        ScrollHorizontal = 1 << 11,
     };
     enum NamedKey : Codepoint
     {
@@ -72,6 +73,8 @@ struct Key
         FocusOut,
         ScrollUp,
         ScrollDown,
+        ScrollLeft,
+        ScrollRight,
         Invalid,
     };
 
@@ -108,6 +111,7 @@ class StringView;
 
 KeyList parse_keys(StringView str);
 String  to_string(Key key);
+Optional<Key> to_keymap_key(Key key);
 StringView to_string(Key::MouseButton button);
 Key::MouseButton str_to_button(StringView str);
 

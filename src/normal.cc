@@ -2233,7 +2233,7 @@ void undo_selection_change(Context& context, NormalParams params)
 
 void exec_user_mappings(Context& context, NormalParams params)
 {
-    on_next_key_with_autoinfo(context, "user-mapping", KeymapMode::None,
+    on_next_key_with_autoinfo(context, "user-mapping", KeymapMode::User,
                              [params](Key key, Context& context) mutable {
         auto* mapping = context.keymaps().get_mapping(key, KeymapMode::User);
         if (not mapping)
@@ -2248,7 +2248,7 @@ void exec_user_mappings(Context& context, NormalParams params)
         for (auto& key : auto(mapping->keys)) // copy to allow reentrant unmap
             context.input_handler().handle_key(key);
     }, "user mapping",
-    build_autoinfo_for_mapping(context, KeymapMode::User, {}));
+    build_autoinfo_for_mapping(context, KeymapMode::User, {}), false);
 }
 
 template<bool above>

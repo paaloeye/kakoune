@@ -1,0 +1,5 @@
+set-option global scroll_threshold 3
+declare-user-mode style
+map global style <scroll_down> 'a[down]<esc>' -docstring 'previous (wheel)'
+map global style <scroll_up>   'a[up]<esc>'   -docstring 'next (wheel)'
+map global normal <a-,> ':enter-user-mode -lock style<ret>'

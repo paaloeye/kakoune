@@ -137,8 +137,10 @@ be used:
 *<F1>*, *<F2>*, ...*<F12>*::
     Function keys.
 
-*<scroll_up>*, *<scroll_down>*::
-    Mouse wheel scroll events.
+*<scroll_up>*, *<scroll_down>*, *<scroll_left>*, *<scroll_right>*::
+    Mouse wheel scroll events. The `scroll_threshold` option controls how
+    many consecutive scroll events are required before triggering a mapping
+    (See <<options#builtin-options,`:doc options builtin-options`>>).
 
 *<semicolon>*, *<percent>*, *<quote>*, *<dquote>*::
     The *;*, *%*, *'* and *"* characters, these keys allow reducing the amount
