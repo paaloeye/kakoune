@@ -2681,7 +2681,7 @@ const CommandDesc declare_user_mode_cmd = {
 // We need ownership of the mode_name in the lock case
 void enter_user_mode(Context& context, NormalParams params, String mode_name, KeymapMode mode, bool lock)
 {
-    on_next_key_with_autoinfo(context, format("user.{}", mode_name), KeymapMode::None,
+    on_next_key_with_autoinfo(context, format("user.{}", mode_name), mode,
                              [params, mode_name, mode, lock](Key key, Context& context) mutable {
         if (key == Key::Escape)
             return;
@@ -2700,7 +2700,7 @@ void enter_user_mode(Context& context, NormalParams params, String mode_name, Ke
         if (lock)
             enter_user_mode(context, params, std::move(mode_name), mode, true);
     }, lock ? format("{} (lock)", mode_name) : mode_name,
-    build_autoinfo_for_mapping(context, mode, {}));
+    build_autoinfo_for_mapping(context, mode, {}), false);
 }
 
 const CommandDesc enter_user_mode_cmd = {

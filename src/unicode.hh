@@ -74,7 +74,7 @@ enum WordType { Word, WORD };
 template<WordType word_type = Word>
 inline bool is_word(Codepoint c, ConstArrayView<Codepoint> extra_word_chars = {'_'}) noexcept
 {
-    if (c < 128 ? is_basic_alpha(c) or is_basic_digit(c) : iswalnum((wchar_t)c))
+    if (c < 128 ? is_basic_alpha(c) or is_basic_digit(c) : iswalnum((wint_t)c))
         return true;
     for (auto cp : extra_word_chars)
         if (c == cp)
@@ -103,6 +103,18 @@ inline ColumnCount codepoint_width(Codepoint c) noexcept
 {
     if (c < 0x80) [[likely]]
         return 1;
+    if constexpr (sizeof(wchar_t) == 2)
+    {
+        if (c > 0xFFFF and c <= 0x10FFFF)
+        {
+            const wchar_t pair[2] = {
+                (wchar_t)(0xD800 + ((c - 0x10000) >> 10)),
+                (wchar_t)(0xDC00 + ((c - 0x10000) & 0x3FF))
+            };
+            const auto width = wcswidth(pair, 2);
+            return width >= 0 ? width : 1;
+        }
+    }
     const auto width = wcwidth((wchar_t)c);
     return width >= 0 ? width : 1;
 }
@@ -133,11 +145,11 @@ inline char to_upper(char c) noexcept { return c >= 'a' and c <= 'z' ? c - 'a' +
 inline bool is_lower(char c) noexcept { return c >= 'a' and c <= 'z'; }
 inline bool is_upper(char c) noexcept { return c >= 'A' and c <= 'Z'; }
 
-inline Codepoint to_lower(Codepoint cp) noexcept { return cp < 128 ? (Codepoint)to_lower((char)cp) : towlower((wchar_t)cp); }
-inline Codepoint to_upper(Codepoint cp) noexcept { return cp < 128 ? (Codepoint)to_upper((char)cp) : towupper((wchar_t)cp); }
+inline Codepoint to_lower(Codepoint cp) noexcept { return cp < 128 ? (Codepoint)to_lower((char)cp) : (Codepoint)towlower((wint_t)cp); }
+inline Codepoint to_upper(Codepoint cp) noexcept { return cp < 128 ? (Codepoint)to_upper((char)cp) : (Codepoint)towupper((wint_t)cp); }
 
-inline bool is_lower(Codepoint cp) noexcept { return cp < 128 ? is_lower((char)cp) : iswlower((wchar_t)cp); }
-inline bool is_upper(Codepoint cp) noexcept { return cp < 128 ? is_upper((char)cp) : iswupper((wchar_t)cp); }
+inline bool is_lower(Codepoint cp) noexcept { return cp < 128 ? is_lower((char)cp) : iswlower((wint_t)cp); }
+inline bool is_upper(Codepoint cp) noexcept { return cp < 128 ? is_upper((char)cp) : iswupper((wint_t)cp); }
 
 }
 

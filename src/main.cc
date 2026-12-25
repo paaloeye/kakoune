@@ -126,10 +126,18 @@ String runtime_directory()
 
 String config_directory()
 {
+    auto normalize = [](StringView dir) -> String {
+#if defined(__CYGWIN__)
+        if (contains(dir, '\\') or
+            (dir.length() >= 2 and is_basic_alpha(dir[0_byte]) and dir[1_byte] == ':'))
+            return real_path(dir);
+#endif
+        return dir.str();
+    };
     if (StringView kak_cfg_dir = getenv("KAKOUNE_CONFIG_DIR"); not kak_cfg_dir.empty())
-        return kak_cfg_dir.str();
+        return normalize(kak_cfg_dir);
     if (StringView xdg_cfg_home = getenv("XDG_CONFIG_HOME"); not xdg_cfg_home.empty())
-        return format("{}/kak", xdg_cfg_home);
+        return format("{}/kak", normalize(xdg_cfg_home));
     return format("{}/.config/kak", homedir());
 }
 
@@ -438,6 +446,11 @@ void check_scrolloff(const DisplayCoord& so)
         throw runtime_error{"scroll offset must be positive or zero"};
 }
 
+void check_scroll_threshold(const int& val)
+{
+    if (val < 1) throw runtime_error{"scroll_threshold should be strictly positive"};
+}
+
 void check_timeout(const int& timeout)
 {
     if (timeout < 50)
@@ -467,6 +480,9 @@ void register_options()
     reg.declare_option<DisplayCoord, check_scrolloff>(
         "scrolloff", "number of lines and columns to keep visible main cursor when scrolling",
         {0,0});
+    reg.declare_option<int, check_scroll_threshold>(
+        "scroll_threshold", "number of scroll events required to trigger a scroll key mapping",
+        1);
     reg.declare_option("eolformat", "end of line format", EolFormat::Lf);
     reg.declare_option("finaleol", "write and end of line at end of file", FinalEol::Present);
     reg.declare_option("BOM", "byte order mark to use when writing buffer",

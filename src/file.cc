@@ -34,6 +34,10 @@
 #include <storage/Path.h>
 #endif
 
+#if defined(__CYGWIN__)
+#include <sys/cygwin.h>
+#endif
+
 namespace Kakoune
 {
 
@@ -67,6 +71,20 @@ String real_path(StringView filename)
 {
     if (filename.empty())
         return {};
+
+#if defined(__CYGWIN__)
+    String posix_filename;
+    if (contains(filename, '\\') or
+        (filename.length() >= 2 and is_basic_alpha(filename[0_byte]) and filename[1_byte] == ':'))
+    {
+        if (char* p = static_cast<char*>(cygwin_create_path(CCP_WIN_A_TO_POSIX | CCP_RELATIVE, filename.zstr())))
+        {
+            posix_filename = p;
+            free(p);
+            filename = posix_filename;
+        }
+    }
+#endif
 
     char buffer[PATH_MAX+1];
 

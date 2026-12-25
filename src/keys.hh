@@ -34,9 +34,10 @@ struct Key
         MousePos       = 1 << 5,
         MouseButtonMask= 0b11 << 6,
 
-        Scroll     = 1 << 8,
-        Resize     = 1 << 9,
-        MenuSelect = 1 << 10,
+        Scroll           = 1 << 8,
+        Resize           = 1 << 9,
+        MenuSelect       = 1 << 10,
+        ScrollHorizontal = 1 << 11,
     };
     enum NamedKey : Codepoint
     {
@@ -70,6 +71,10 @@ struct Key
         F12,
         FocusIn,
         FocusOut,
+        ScrollUp,
+        ScrollDown,
+        ScrollLeft,
+        ScrollRight,
         Invalid,
     };
 
@@ -90,8 +95,8 @@ struct Key
     constexpr auto operator<=>(Key other) const { return val() <=> other.val(); }
 
     constexpr DisplayCoord coord() const { return {(int)((int32_t) (key & 0xFFFF0000) >> 16), (int)(key & 0x0000FFFF)}; }
-    constexpr MouseButton mouse_button() { return MouseButton{((int)modifiers & (int)Modifiers::MouseButtonMask) >> 6}; }
-    constexpr int scroll_amount() { return (int32_t)modifiers >> 16; }
+    constexpr MouseButton mouse_button() const { return MouseButton{((int)modifiers & (int)Modifiers::MouseButtonMask) >> 6}; }
+    constexpr int scroll_amount() const { return (int32_t)modifiers >> 16; }
     static Modifiers to_modifier(MouseButton button) { return Key::Modifiers{((int)button << 6) & (int)Modifiers::MouseButtonMask}; }
 
     Optional<Codepoint> codepoint() const;
@@ -106,6 +111,7 @@ class StringView;
 
 KeyList parse_keys(StringView str);
 String  to_string(Key key);
+Optional<Key> to_keymap_key(Key key);
 StringView to_string(Key::MouseButton button);
 Key::MouseButton str_to_button(StringView str);
 

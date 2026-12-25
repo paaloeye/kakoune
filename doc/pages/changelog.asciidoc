@@ -13,6 +13,10 @@ released versions.
   `replace`, allowing `replace-ranges` highlighters to be put in groups
   and referenced from the shared scope
 
+* Support mapping mouse wheel events with `<scroll_up>`, `<scroll_down>`,
+  `<scroll_left>` and `<scroll_right>` (with configurable `scroll_threshold`
+  option), and support horizontal mouse wheel scrolling
+
 == Kakoune 2026.05.21
 
 * Support the `\N` escape sequence in regex (like in PCRE, matches `[^\n]`).
