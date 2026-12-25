@@ -126,10 +126,18 @@ String runtime_directory()
 
 String config_directory()
 {
+    auto normalize = [](StringView dir) -> String {
+#if defined(__CYGWIN__)
+        if (contains(dir, '\\') or
+            (dir.length() >= 2 and is_basic_alpha(dir[0_byte]) and dir[1_byte] == ':'))
+            return real_path(dir);
+#endif
+        return dir.str();
+    };
     if (StringView kak_cfg_dir = getenv("KAKOUNE_CONFIG_DIR"); not kak_cfg_dir.empty())
-        return kak_cfg_dir.str();
+        return normalize(kak_cfg_dir);
     if (StringView xdg_cfg_home = getenv("XDG_CONFIG_HOME"); not xdg_cfg_home.empty())
-        return format("{}/kak", xdg_cfg_home);
+        return format("{}/kak", normalize(xdg_cfg_home));
     return format("{}/.config/kak", homedir());
 }
 
