@@ -206,6 +206,12 @@ are exclusively available to built-in options.
     number of lines, columns to keep visible around the cursor when
     scrolling
 
+*scroll_threshold* `int`::
+    _default_ 1 +
+    number of consecutive scroll events in the same direction required to
+    trigger a mapped `<scroll_up>`, `<scroll_down>`, `<scroll_left>` or
+    `<scroll_right>` key
+
 *eolformat* `enum(lf|crlf)`::
     _default_ lf +
     the format of end of lines when writing a buffer, this is autodetected

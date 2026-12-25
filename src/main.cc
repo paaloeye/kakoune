@@ -438,6 +438,11 @@ void check_scrolloff(const DisplayCoord& so)
         throw runtime_error{"scroll offset must be positive or zero"};
 }
 
+void check_scroll_threshold(const int& val)
+{
+    if (val < 1) throw runtime_error{"scroll_threshold should be strictly positive"};
+}
+
 void check_timeout(const int& timeout)
 {
     if (timeout < 50)
@@ -467,6 +472,9 @@ void register_options()
     reg.declare_option<DisplayCoord, check_scrolloff>(
         "scrolloff", "number of lines and columns to keep visible main cursor when scrolling",
         {0,0});
+    reg.declare_option<int, check_scroll_threshold>(
+        "scroll_threshold", "number of scroll events required to trigger a scroll key mapping",
+        1);
     reg.declare_option("eolformat", "end of line format", EolFormat::Lf);
     reg.declare_option("finaleol", "write and end of line at end of file", FinalEol::Present);
     reg.declare_option("BOM", "byte order mark to use when writing buffer",

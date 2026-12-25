@@ -50,6 +50,7 @@ public:
     virtual ModeInfo mode_info() const = 0;
 
     virtual KeymapMode keymap_mode() const = 0;
+    virtual bool expand_mapping() const { return true; }
 
     virtual StringView name() const = 0;
 
@@ -116,7 +117,7 @@ struct MouseHandler
 
         Buffer& buffer = context.buffer();
         // bits above these potentially store additional information
-        constexpr auto mask = (Key::Modifiers) 0x7FF;
+        constexpr auto mask = (Key::Modifiers) 0xFFF;
         constexpr auto modifiers = Key::Modifiers::Control | Key::Modifiers::Alt | Key::Modifiers::Shift | Key::Modifiers::MouseButtonMask | ~mask;
 
         switch ((key.modifiers & ~modifiers).value)
@@ -198,11 +199,22 @@ struct MouseHandler
             scroll_window(context, key.scroll_amount(), m_dragging ? OnHiddenCursor::MoveCursor : OnHiddenCursor::PreserveSelections);
             return true;
 
+        case Key::Modifiers::ScrollHorizontal:
+            context.ensure_cursor_visible = false;
+            context.window().scroll(ColumnCount{key.scroll_amount()});
+            return true;
+
         case Key::Modifiers::None:
             if (key.key == Key::ScrollUp or key.key == Key::ScrollDown)
             {
                 scroll_window(context, key.key == Key::ScrollDown ? 3_line : -3_line,
                               m_dragging ? OnHiddenCursor::MoveCursor : OnHiddenCursor::PreserveSelections);
+                return true;
+            }
+            if (key.key == Key::ScrollLeft or key.key == Key::ScrollRight)
+            {
+                context.ensure_cursor_visible = false;
+                context.window().scroll(key.key == Key::ScrollRight ? 3_col : -3_col);
                 return true;
             }
             return false;
@@ -1154,8 +1166,9 @@ class NextKey : public InputMode
 {
 public:
     NextKey(InputHandler& input_handler, String name, KeymapMode keymap_mode, KeyCallback callback,
-            Timer::Callback idle_callback)
-        : InputMode(input_handler), m_name{std::move(name)}, m_callback(std::move(callback)), m_keymap_mode(keymap_mode),
+            Timer::Callback idle_callback, bool expand_mapping)
+        : InputMode(input_handler), m_name{std::move(name)}, m_callback(std::move(callback)),
+          m_keymap_mode(keymap_mode), m_expand_mapping(expand_mapping),
           m_idle_timer{Clock::now() + get_idle_timeout(context()), std::move(idle_callback)} {}
 
     void on_key(Key key) override
@@ -1173,6 +1186,7 @@ public:
     }
 
     KeymapMode keymap_mode() const override { return m_keymap_mode; }
+    bool expand_mapping() const override { return m_expand_mapping; }
 
     StringView name() const override { return m_name; }
 
@@ -1180,6 +1194,7 @@ private:
     String         m_name;
     KeyCallback    m_callback;
     KeymapMode     m_keymap_mode;
+    bool           m_expand_mapping;
     Timer          m_idle_timer;
 };
 
@@ -1655,10 +1670,10 @@ void InputHandler::set_prompt_face(Face prompt_face)
 }
 
 void InputHandler::on_next_key(StringView mode_name, KeymapMode keymap_mode, KeyCallback callback,
-                               Timer::Callback idle_callback)
+                               Timer::Callback idle_callback, bool expand_mapping)
 {
     push_mode(new InputModes::NextKey(*this, format("next-key[{}]", mode_name), keymap_mode, std::move(callback),
-                                      std::move(idle_callback)));
+                                      std::move(idle_callback), expand_mapping));
 }
 
 InputHandler::ScopedForceNormal::ScopedForceNormal(InputHandler& handler, NormalParams params)
@@ -1697,6 +1712,37 @@ void InputHandler::handle_key(Key key, bool synthesized)
     if (not is_valid(key))
         return;
 
+    const auto keymap_mode = current_mode().keymap_mode();
+    KeymapManager& keymaps = m_context.keymaps();
+
+    if (not synthesized)
+    {
+        if (key.modifiers & (Key::Modifiers::Scroll | Key::Modifiers::ScrollHorizontal))
+        {
+            if (auto mapped = to_keymap_key(key);
+                mapped and keymaps.get_mapping(*mapped, keymap_mode) and
+                not m_context.keymaps_disabled())
+            {
+                const int threshold = m_context.options()["scroll_threshold"].get<int>();
+                const int axis = (key.modifiers & Key::Modifiers::ScrollHorizontal) ? 1 : 0;
+                auto& state = m_scroll_state[axis];
+                if (state.last_key == *mapped and state.mode == keymap_mode)
+                    ++state.count;
+                else
+                    state = {*mapped, keymap_mode, 1};
+
+                if (state.count < threshold)
+                {
+                    m_context.ensure_cursor_visible = false;
+                    return;
+                }
+                state.count = 0;
+            }
+        }
+        else
+            m_scroll_state = {};
+    }
+
     ++m_handle_key_level;
     auto dec = OnScopeEnd([this]{ --m_handle_key_level;} );
 
@@ -1708,9 +1754,7 @@ void InputHandler::handle_key(Key key, bool synthesized)
         current_mode().handle_key(k);
     };
 
-    const auto keymap_mode = current_mode().keymap_mode();
-    KeymapManager& keymaps = m_context.keymaps();
-    if (auto* mapping = keymaps.get_mapping(key, keymap_mode);
+    if (auto* mapping = current_mode().expand_mapping() ? keymaps.get_mapping(key, keymap_mode) : nullptr;
         mapping and not m_context.keymaps_disabled())
     {
         auto keys = mapping->keys; // copy to allow reentrant unmap
@@ -1781,17 +1825,10 @@ void InputHandler::stop_recording()
             m_recorded_keys.pop_back();
 
         String keys;
-        for (auto key : m_recorded_keys)
+        for (auto& key : m_recorded_keys)
         {
-            if (key.modifiers & Key::Modifiers::Scroll)
-            {
-                const int amount = key.scroll_amount();
-                if (amount == 0)
-                    continue;
-                constexpr auto mods = Key::Modifiers::Control | Key::Modifiers::Alt | Key::Modifiers::Shift;
-                key = {(key.modifiers & mods).value, amount < 0 ? Key::ScrollUp : Key::ScrollDown};
-            }
-            keys += to_string(key);
+            if (auto k = to_keymap_key(key))
+                keys += to_string(*k);
         }
         RegisterManager::instance()[m_recording_reg].set(context(), {keys});
     }

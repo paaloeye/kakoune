@@ -90,7 +90,8 @@ public:
     // execute callback on next keypress and returns to normal mode
     // if callback does not change the mode itself
     void on_next_key(StringView mode_name, KeymapMode mode, KeyCallback callback,
-                     Function<void (Timer& timer)> idle_callback = {});
+                     Function<void (Timer& timer)> idle_callback = {},
+                     bool expand_mapping = true);
 
     // process the given key
     void handle_key(Key key, bool synthesized = true);
@@ -148,6 +149,14 @@ private:
     char        m_recording_reg = 0;
     Vector<Key> m_recorded_keys;
     int         m_recording_level = -1;
+
+    struct ScrollAccumulator
+    {
+        Key last_key{};
+        KeymapMode mode{};
+        int count = 0;
+    };
+    Array<ScrollAccumulator, 2> m_scroll_state{};
 };
 
 enum class AutoInfo
@@ -192,7 +201,8 @@ void hide_auto_info_ifn(const Context& context, bool hide);
 template<typename Cmd>
 void on_next_key_with_autoinfo(const Context& context, StringView mode_name,
                                KeymapMode keymap_mode, Cmd cmd,
-                               String title, String info)
+                               String title, String info,
+                               bool expand_mapping = true)
 {
     context.input_handler().on_next_key(mode_name,
         keymap_mode, [cmd](Key key, Context& context) mutable {
@@ -201,7 +211,7 @@ void on_next_key_with_autoinfo(const Context& context, StringView mode_name,
             cmd(key, context);
         }, [&context, title=std::move(title), info=std::move(info)](Timer&) {
            show_auto_info_ifn(title, info, AutoInfo::OnKey, context);
-        });
+        }, expand_mapping);
 }
 
 enum class OnHiddenCursor {

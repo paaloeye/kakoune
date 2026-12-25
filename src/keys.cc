@@ -88,6 +88,8 @@ static constexpr KeyAndName keynamemap[] = {
     { "focus_out", Key::FocusOut },
     { "scroll_up", Key::ScrollUp },
     { "scroll_down", Key::ScrollDown },
+    { "scroll_left", Key::ScrollLeft },
+    { "scroll_right", Key::ScrollRight },
 };
 
 KeyList parse_keys(StringView str)
@@ -199,6 +201,8 @@ String to_string(Key key)
         res = format("mouse:release:{}:{}.{}", key.mouse_button(), coord.line, coord.column);
     else if (key.modifiers & Key::Modifiers::Scroll)
         res = format("scroll:{}:{}.{}", key.scroll_amount(), coord.line, coord.column);
+    else if (key.modifiers & Key::Modifiers::ScrollHorizontal)
+        res = format("scroll_horizontal:{}:{}.{}", key.scroll_amount(), coord.line, coord.column);
     else if (key.modifiers & Key::Modifiers::Resize)
         res = format("resize:{}.{}", coord.line, coord.column);
     else
@@ -225,6 +229,22 @@ String to_string(Key key)
     return res;
 }
 
+Optional<Key> to_keymap_key(Key key)
+{
+    if (key.modifiers & (Key::Modifiers::Scroll | Key::Modifiers::ScrollHorizontal))
+    {
+        const int amount = key.scroll_amount();
+        if (amount == 0)
+            return {};
+        const bool horizontal = (bool)(key.modifiers & Key::Modifiers::ScrollHorizontal);
+        const Codepoint named_key = horizontal ? (amount < 0 ? Key::ScrollLeft : Key::ScrollRight)
+                                               : (amount < 0 ? Key::ScrollUp : Key::ScrollDown);
+        constexpr auto mods = Key::Modifiers::Control | Key::Modifiers::Alt | Key::Modifiers::Shift;
+        return Key{(key.modifiers & mods).value, named_key};
+    }
+    return key;
+}
+
 UnitTest test_keys{[]()
 {
     KeyList keys{
@@ -240,8 +260,12 @@ UnitTest test_keys{[]()
          ctrl('_'),
          {Key::ScrollUp},
          {Key::ScrollDown},
+         {Key::ScrollLeft},
+         {Key::ScrollRight},
          ctrl(Key::ScrollUp),
          shift(Key::ScrollDown),
+         alt(Key::ScrollLeft),
+         ctrl(Key::ScrollRight),
     };
     String keys_as_str;
     for (auto& key : keys)
@@ -261,13 +285,25 @@ UnitTest test_keys{[]()
     kak_assert(parse_keys("<s-tab>") == KeyList{ shift({Key::Tab}) });
     kak_assert(parse_keys("<scroll_up>") == KeyList{ {Key::ScrollUp} });
     kak_assert(parse_keys("<scroll_down>") == KeyList{ {Key::ScrollDown} });
+    kak_assert(parse_keys("<scroll_left>") == KeyList{ {Key::ScrollLeft} });
+    kak_assert(parse_keys("<scroll_right>") == KeyList{ {Key::ScrollRight} });
     kak_assert(parse_keys("<c-scroll_up>") == KeyList{ ctrl({Key::ScrollUp}) });
     kak_assert(parse_keys("<s-scroll_down>") == KeyList{ shift({Key::ScrollDown}) });
+    kak_assert(parse_keys("<a-scroll_left>") == KeyList{ alt({Key::ScrollLeft}) });
+    kak_assert(parse_keys("<c-scroll_right>") == KeyList{ ctrl({Key::ScrollRight}) });
     kak_assert(parse_keys("\n") == KeyList{ Key::Return });
 
     kak_assert(to_string(shift({Key::Tab})) == "<s-tab>");
-    kak_assert(to_string({Key::ScrollUp}) == "<scroll_up>");
-    kak_assert(to_string({Key::ScrollDown}) == "<scroll_down>");
+    kak_assert(to_string(Key{Key::ScrollUp}) == "<scroll_up>");
+    kak_assert(to_string(Key{Key::ScrollDown}) == "<scroll_down>");
+    kak_assert(to_string(Key{Key::ScrollLeft}) == "<scroll_left>");
+    kak_assert(to_string(Key{Key::ScrollRight}) == "<scroll_right>");
+
+    kak_assert(to_keymap_key({Key::Modifiers::Scroll | (Key::Modifiers)(-3 << 16), encode_coord({5, 10})}) == Key{Key::ScrollUp});
+    kak_assert(to_keymap_key({Key::Modifiers::Control | Key::Modifiers::Scroll | (Key::Modifiers)(3 << 16), encode_coord({5, 10})}) == ctrl({Key::ScrollDown}));
+    kak_assert(to_keymap_key({Key::Modifiers::ScrollHorizontal | (Key::Modifiers)(-3 << 16), encode_coord({5, 10})}) == Key{Key::ScrollLeft});
+    kak_assert(to_keymap_key({Key::Modifiers::Alt | Key::Modifiers::ScrollHorizontal | (Key::Modifiers)(3 << 16), encode_coord({5, 10})}) == alt({Key::ScrollRight}));
+    kak_assert(not to_keymap_key({Key::Modifiers::Scroll, encode_coord({5, 10})}));
 
     kak_expect_throw(key_parse_error, parse_keys("<-x>"));
     kak_expect_throw(key_parse_error, parse_keys("<xy-z>"));

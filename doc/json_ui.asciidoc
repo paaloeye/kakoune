@@ -68,6 +68,8 @@ The requests that the json ui can interpret on stdin are:
 * resize(int rows, int columns): notify ui resize
 * scroll(int amount, int line, int colum): scroll by given line amount, line and
   column relate to cursor position
+* scroll_horizontal(int amount, int line, int column): scroll horizontally by
+  given column amount, line and column relate to cursor position
 * mouse_move(int line, int column): line and column relate to the cursor position.
 * mouse_press(String button, int line, int column): line and column relate to
   cursor position, button can be 'left', 'middle' or 'right'
