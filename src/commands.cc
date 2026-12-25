@@ -1747,10 +1747,22 @@ const CommandDesc source_cmd = {
 
         String path = real_path(parse_filename(parser[0]));
         MappedFile file_content{path};
+        StringView content = file_content;
+        String normalized;
+        if (contains(content, '\r')) [[unlikely]]
+        {
+            for (StringView data = content; not data.empty(); )
+            {
+                auto it = find(data, '\r');
+                normalized += StringView{data.begin(), it};
+                data = StringView{it != data.end() ? it + 1 : it, data.end()};
+            }
+            content = normalized;
+        }
         try
         {
             auto params = parser | skip(1) | gather<Vector<String>>();
-            CommandManager::instance().execute(file_content, context,
+            CommandManager::instance().execute(content, context,
                                                {params, {{"source", path}}});
         }
         catch (Kakoune::runtime_error& err)
